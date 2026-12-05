@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#4f6ef7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Дневник">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Мой дневник — ИС-9-19</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #4f6ef7;
+    --primary-dark: #3b55d9;
+    --danger: #e0566a;
+    --text: #23283b;
+    --muted: #7b8299;
+    --border: #e3e7f2;
+    --radius: 14px;
+    --shadow: 0 6px 24px rgba(40, 55, 120, .08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  #login-screen {
+    display: none; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .login-card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 40px; max-width: 380px; width: 100%;
+    text-align: center;
+  }
+  .login-card .logo { font-size: 44px; margin-bottom: 8px; }
+  .login-card h1 { font-size: 22px; margin-bottom: 4px; }
+  .login-card .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .group-label {
+    display: inline-block; background: var(--bg); border: 1.5px dashed var(--border);
+    padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    color: var(--primary); margin-bottom: 16px;
+  }
+  input, select {
+    width: 100%; padding: 11px 14px; margin-bottom: 14px;
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-size: 14px; background: #fafbff; outline: none; transition: .2s;
+  }
+  input:focus, select:focus { border-color: var(--primary); background: #fff; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; font-size: 14px;
+    padding: 11px 20px; border-radius: 10px; transition: .2s; font-weight: 600;
+  }
+  .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { background: transparent; color: var(--muted); }
+  .btn-ghost:hover { color: var(--danger); }
+  header {
+    background: var(--card); box-shadow: var(--shadow);
+    padding: 14px 24px; display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo-mini {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), #8a5cf6);
+    color: #fff; font-weight: 700; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  header h2 { font-size: 17px; }
+  header .spacer { flex: 1; }
+  .user-chip {
+    background: var(--bg); padding: 7px 14px; border-radius: 20px;
+    font-size: 13px; color: var(--muted);
+  }
+  nav {
+    display: flex; gap: 4px; padding: 14px 24px 0; max-width: 1100px; margin: 0 auto;
+    flex-wrap: wrap;
+  }
+  nav button {
+    border: none; background: transparent; padding: 10px 18px; cursor: pointer;
+    border-radius: 10px 10px 0 0; font-size: 14px; color: var(--muted); font-weight: 500;
+  }
+  nav button.active { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 -3px 12px rgba(40,55,120,.06); }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+  .page { display: none; }
+  .page.active { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 20px 22px;
+  }
+  .stat .num { font-size: 30px; font-weight: 700; color: var(--primary); }
+  .stat .lbl { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .card {
+    background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 22px; margin-bottom: 20px;
+  }
+  .card h3 { font-size: 16px; margin-bottom: 14px; }
+  .card h3 .hint { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .toolbar select { width: auto; margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .4px; }
+  tr:hover td { background: #f8faff; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 10px; font-size: 14px; }
+  .mark { display: inline-block; min-width: 30px; text-align: center; padding: 3px 8px; border-radius: 8px; font-weight: 700; color: #fff; }
+  .m5 { background: #2fa96e; } .m4 { background: #6aae3d; } .m3 { background: #e5a53c; } .m2 { background: var(--danger); }
+  .hw-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hw-item:last-child { border-bottom: none; }
+  .hw-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+  .hw-item.done .hw-title { text-decoration: line-through; color: var(--muted); }
+  .hw-title { flex: 1; font-size: 14px; }
+  .badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--muted); }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .form-row input, .form-row select { margin: 0; }
+  .chip-list { display: flex; flex-direction: column; gap: 10px; }
+  .sched-day { margin-bottom: 14px; }
+  .sched-day h4 { font-size: 14px; color: var(--primary); margin-bottom: 8px; }
+  .lesson {
+    display: flex; gap: 14px; align-items: baseline; padding: 8px 12px;
+    background: #f8faff; border-radius: 10px; margin-bottom: 6px; font-size: 14px;
+  }
+  .lesson .time { color: var(--muted); font-size: 13px; min-width: 60px; }
+  .subject-row {
+    display: flex; align-items: center; gap: 12px; padding: 11px 4px;
+    border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .subject-row:last-child { border-bottom: none; }
+  .subject-row .name { flex: 1; font-weight: 600; }
+  .danger-zone { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border); }
+  /* Кнопка установки приложения */
+  #install-banner {
+    display: none; margin: 0 auto 16px; max-width: 1100px;
+    background: linear-gradient(135deg, var(--primary), #8a5cf6);
+    color: #fff; border: none; border-radius: 12px; padding: 12px 20px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  @media (max-width: 640px) {
+    header { padding: 12px 14px; }
+    nav, main { padding-left: 14px; padding-right: 14px; }
+    th, td { padding: 8px 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН ВХОДА -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="logo">📚</div>
+    <h1>Мой дневник</h1>
+    <div class="sub">Группа ИС-9-19</div>
+    <div class="group-label">ИС-9-19</div>
+    <input id="name-input" placeholder="Ваше имя" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn btn-primary" onclick="login()">Войти</button>
+  </div>
+</div>
+
+<!-- ПРИЛОЖЕНИЕ -->
+<div id="app" style="display:none">
+  <header>
+    <div class="logo-mini">Д</div>
+    <h2>Мой дневник</h2>
+    <div class="spacer"></div>
+    <span class="user-chip" id="user-chip"></span>
+    <button class="btn btn-ghost" onclick="logout()">Выйти</button>
+  </header>
+
+  <nav>
+    <button class="active" data-page="home" onclick="go('home')">Главная</button>
+    <button data-page="grades" onclick="go('grades')">Дневник</button>
+    <button data-page="hw" onclick="go('hw')">Домашние задания</button>
+    <button data-page="sched" onclick="go('sched')">Расписание</button>
+    <button data-page="subjects" onclick="go('subjects')">Предметы</button>
+  </nav>
+
+  <main>
+    <button id="install-banner" onclick="installApp()">📲 Установить как приложение</button>
+
+    <!-- ГЛАВНАЯ -->
+    <section class="page active" id="page-home">
+      <div class="stats">
+        <div class="stat"><div class="num" id="stat-avg">—</div><div class="lbl">Средний балл</div></div>
+        <div class="stat"><div class="num" id="stat-count">0</div><div class="lbl">Всего оценок</div></div>
+        <div class="stat"><div class="num" id="stat-hw">0</div><div class="lbl">Домашние задания</div></div>
+      </div>
+      <div class="card">
+        <h3>Последние оценки</h3>
+        <div id="recent-grades" class="empty">Оценок пока нет</div>
+      </div>
+    </section>
+
+    <!-- ДНЕВНИК -->
+    <section class="page" id="page-grades">
+      <div class="card">
+        <h3>Мои успеваемости</h3>
+        <div class="toolbar">
+          <select id="grade-filter" onchange="renderGrades()">
+            <option value="">Все предметы</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Дата</th><th>Предмет</th><th>Оценка</th><th></th></tr></thead>
+            <tbody id="grades-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" id="grade-form">
+        <h3>Выставить оценку</h3>
+        <div id="no-subjects-hint" class="empty" style="display:none">Сначала добавьте предметы на вкладке «Предметы»</div>
+        <div class="form-row">
+          <select id="tg-subject"></select>
+          <select id="tg-mark"><option>5</option><option>4</option><option>3</option><option>2</option></select>
+        </div>
+        <button class="btn btn-primary" style="width:auto" onclick="addGrade()">Сохранить</button>
+      </div>
+    </section>
+
+    <!-- ДОМАШНИЕ ЗАДАНИЯ -->
+    <section class="page" id="page-hw">
+      <div class="card">
+        <h3>Домашние задания</h3>
+        <div id="hw-list" class="chip-list"></div>
+      </div>
+      <div class="card">
+        <h3>Добавить задание</h3>
+        <div class="form-row">
+          <select id="hw-subject"></select>
+          <input id="hw-title" placeholder="Что задано">
+          <input id="hw-due" type="date">
+        </div>
+        <button class="btn btn-primary" style="width:auto" onclick="addHW()">Добавить</button>
+      </div>
+    </section>
+
+    <!-- РАСПИСАНИЕ -->
+    <section class="page" id="page-sched">
+      <div class="card">
+        <h3>Расписание занятий — ИС-9-19</h3>
+        <div id="sched-list"></div>
+      </div>
+      <div class="card">
+        <h3>Добавить пару в расписание</h3>
+        <div class="form-row">
+          <select id="sch-day">
+            <option>Понедельник</option><option>Вторник</option><option>Среда</option>
+            <option>Четверг</option><option>Пятница</option><option>Суббота</option>
+          </select>
+          <input id="sch-time" type="time" value="09:00">
+          <select id="sch-subject"></select>
+        </div>
+        <button class="btn btn-primary" style="width:auto" onclick="addLesson()">Добавить</button>
+      </div>
+    </section>
+
+    <!-- ПРЕДМЕТЫ -->
+    <section class="page" id="page-subjects">
+      <div class="card">
+        <h3>Мои предметы <span class="hint">— добавьте те, что есть у вашей группы</span></h3>
+        <div id="subjects-list" class="chip-list"></div>
+      </div>
+      <div class="card">
+        <h3>Добавить предмет</h3>
+        <input id="new-subject" placeholder="Название предмета" onkeydown="if(event.key==='Enter')addSubject()">
+        <button class="btn btn-primary" style="width:auto" onclick="addSubject()">Добавить</button>
+        <div class="danger-zone">
+          <button class="btn btn-ghost" onclick="resetAll()">🗑 Очистить все данные дневника</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ============ НАСТРОЙКИ ============ */
+const GROUP = 'ИС-9-19';
+const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+
+function today() { return new Date().toISOString().slice(0, 10); }
+
+/* ============ ХРАНИЛИЩЕ ============ */
+function loadDB() {
+  const raw = localStorage.getItem('diary_db_v3');
+  return raw ? JSON.parse(raw) : { subjects: [], grades: [], hw: [], sched: [] };
+}
+function saveDB() { localStorage.setItem('diary_db_v3', JSON.stringify(DB)); }
+let DB = loadDB();
+let me = null;
+
+/* ============ PWA: SERVICE WORKER И УСТАНОВКА ============ */
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('install-banner');
+  if (banner) banner.style.display = 'block';
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').style.display = 'none';
+  });
+}
+
+/* ============ АВТОВХОД ============ */
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-chip').textContent = '🎓 ' + me + ', ' + GROUP;
+  document.getElementById('hw-due').value = today();
+  initSelects();
+  renderAll();
+}
+
+window.addEventListener('load', () => {
+  const savedName = localStorage.getItem('diary_user');
+  if (savedName) {
+    me = savedName;
+    showApp();
+  } else {
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+});
+
+/* ============ ВХОД ============ */
+function login() {
+  me = document.getElementById('name-input').value.trim() || 'Гость';
+  localStorage.setItem('diary_user', me);
+  showApp();
+}
+function logout() {
+  localStorage.removeItem('diary_user');
+  me = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+/* ============ НАВИГАЦИЯ ============ */
+function go(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b =>
+    b.classList.toggle('active', b.dataset.page === page));
+}
+
+/* ============ РЕНДЕР ============ */
+function fillSelect(id, emptyLabel) {
+  const s = document.getElementById(id);
+  s.innerHTML = emptyLabel !== undefined ? `<option value="">${emptyLabel}</option>` : '';
+  DB.subjects.forEach(sub => s.insertAdjacentHTML('beforeend', `<option>${sub}</option>`));
+}
+
+function initSelects() {
+  fillSelect('grade-filter', 'Все предметы');
+  fillSelect('tg-subject');
+  fillSelect('hw-subject');
+  fillSelect('sch-subject');
+  document.getElementById('no-subjects-hint').style.display = DB.subjects.length ? 'none' : 'block';
+}
+
+function renderAll() { renderHome(); renderGrades(); renderHW(); renderSched(); renderSubjects(); }
+
+function renderHome() {
+  const g = DB.grades;
+  const avg = g.length ? (g.reduce((s,x) => s + x.mark, 0) / g.length).toFixed(2) : '—';
+  document.getElementById('stat-avg').textContent = avg;
+  document.getElementById('stat-count').textContent = g.length;
+  document.getElementById('stat-hw').textContent = DB.hw.filter(h => !h.done).length;
+
+  const recent = g.slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0, 5);
+  const box = document.getElementById('recent-grades');
+  box.className = '';
+  box.innerHTML = recent.length
+    ? recent.map(x => `
+      <div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <span class="mark m${x.mark}">${x.mark}</span>
+        <div style="flex:1"><b>${x.subject}</b><div style="color:var(--muted);font-size:12.5px">${x.date}</div></div>
+      </div>`).join('')
+    : '<div class="empty">Оценок пока нет</div>';
+}
+
+function renderGrades() {
+  const f = document.getElementById('grade-filter').value;
+  const rows = DB.grades
+    .filter(x => !f || x.subject === f)
+    .sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById('grades-body').innerHTML = rows.length
+    ? rows.map((x, idx) => `
+      <tr>
+        <td>${x.date}</td><td>${x.subject}</td>
+        <td><span class="mark m${x.mark}">${x.mark}</span></td>
+        <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:13px" onclick="deleteGrade(${idx})" title="Удалить">✕</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" class="empty">Записей нет</td></tr>';
+}
+
+function renderHW() {
+  document.getElementById('hw-list').innerHTML = DB.hw.map((h, i) => `
+    <label class="hw-item ${h.done ? 'done' : ''}">
+      <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHW(${i})">
+      <div class="hw-title"><b>${h.subject}:</b> ${h.title}</div>
+      <span class="badge">${h.done ? 'сдано' : 'к сдаче'}</span>
+      <button class="btn btn-ghost" style="padding:2px 8px" onclick="event.preventDefault();deleteHW(${i})" title="Удалить">✕</button>
+    </label>`).join('') || '<div class="empty">Заданий нет — добавьте первое ниже</div>';
+}
+
+function toggleHW(i) { DB.hw[i].done = !DB.hw[i].done; saveDB(); renderHW(); renderHome(); }
+
+function renderSched() {
+  const byDay = {};
+  DB.sched.forEach(l => { (byDay[l.day] = byDay[l.day] || []).push(l); });
+  const html = DAYS.filter(d => byDay[d] && byDay[d].length).map(day => `
+    <div class="sched-day">
+      <h4>${day}</h4>
+      ${byDay[day].sort((a,b) => a.time.localeCompare(b.time)).map(l => `
+        <div class="lesson">
+          <span class="time">${l.time}</span><span>${l.subject}</span>
+          <button class="btn btn-ghost" style="margin-left:auto;padding:2px 8px" onclick="deleteLesson('${l.id}')" title="Удалить">✕</button>
+        </div>`).join('')}
+    </div>`).join('');
+  document.getElementById('sched-list').innerHTML = html || '<div class="empty">Расписание пустое — добавьте пары ниже</div>';
+}
+
+function renderSubjects() {
+  document.getElementById('subjects-list').innerHTML = DB.subjects.length
+    ? DB.subjects.map(s => `
+      <div class="subject-row">
+        <span class="name">${s}</span>
+        <span class="badge">${DB.grades.filter(g => g.subject === s).length} оценок</span>
+        <button class="btn btn-ghost" style="padding:4px 10px" onclick="deleteSubject('${s}')" title="Удалить">✕</button>
+      </div>`).join('')
+    : '<div class="empty">Предметов пока нет — добавьте первый ниже</div>';
+}
+
+/* ============ ДЕЙСТВИЯ: ПРЕДМЕТЫ ============ */
+function addSubject() {
+  const input = document.getElementById('new-subject');
+  const name = input.value.trim();
+  if (!name) return;
+  if (DB.subjects.includes(name)) { input.value = ''; return; }
+  DB.subjects.push(name);
+  saveDB(); initSelects(); renderAll();
+  input.value = '';
+}
+
+function deleteSubject(name) {
+  if (!confirm('Удалить предмет «' + name + '»? Оценки и задания по нему останутся в записях.')) return;
+  DB.subjects = DB.subjects.filter(s => s !== name);
+  saveDB(); initSelects(); renderAll();
+}
+
+function resetAll() {
+  if (!confirm('Удалить ВСЕ данные: предметы, оценки, задания и расписание?')) return;
+  DB = { subjects: [], grades: [], hw: [], sched: [] };
+  saveDB(); initSelects(); renderAll();
+}
+
+/* ============ ДЕЙСТВИЯ: ОЦЕНКИ ============ */
+function addGrade() {
+  const subject = document.getElementById('tg-subject').value;
+  const mark = +document.getElementById('tg-mark').value;
+  if (!subject) { alert('Сначала добавьте предмет на вкладке «Предметы»'); return; }
+  DB.grades.push({ date: today(), subject, mark });
+  saveDB(); renderAll();
+}
+
+function deleteGrade(idx) {
+  if (!confirm('Удалить эту оценку?')) return;
+  DB.grades.splice(idx, 1);
+  saveDB(); renderAll();
+}
+
+/* ============ ДЕЙСТВИЯ: ДОМАШНИЕ ЗАДАНИЯ ============ */
+function addHW() {
+  const subject = document.getElementById('hw-subject').value;
+  const title = document.getElementById('hw-title').value.trim();
+  const due = document.getElementById('hw-due').value || today();
+  if (!subject) { alert('Сначала добавьте предмет на вкладке «Предметы»'); return; }
+  if (!title) { alert('Напишите, что задано'); return; }
+  DB.hw.push({ subject, title, due, done: false });
+  saveDB(); renderAll();
+  document.getElementById('hw-title').value = '';
+  document.getElementById('hw-due').value = today();
+}
+
+function deleteHW(i) {
+  if (!confirm('Удалить это задание?')) return;
+  DB.hw.splice(i, 1);
+  saveDB(); renderAll();
+}
+
+/* ============ ДЕЙСТВИЯ: РАСПИСАНИЕ ============ */
+function addLesson() {
+  const day = document.getElementById('sch-day').value;
+  const time = document.getElementById('sch-time').value;
+  const subject = document.getElementById('sch-subject').value;
+  if (!subject) { alert('Сначала добавьте предмет на вкладке «Предметы»'); return; }
+  DB.sched.push({ id: 'l' + Date.now(), day, time, subject });
+  saveDB(); renderAll();
+}
+
+function deleteLesson(id) {
+  DB.sched = DB.sched.filter(l => l.id !== id);
+  saveDB(); renderAll();
+}
+</script>
+</body>
+</html>
