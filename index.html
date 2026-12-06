@@ -102,16 +102,7 @@
     transition: .2s;
   }
   .gear-btn:hover { transform: rotate(30deg); }
-  nav {
-    display: flex; gap: 4px; padding: 14px 24px 0; max-width: 1100px; margin: 0 auto;
-    flex-wrap: wrap;
-  }
-  nav button {
-    border: none; background: transparent; padding: 10px 18px; cursor: pointer;
-    border-radius: 10px 10px 0 0; font-size: 14px; color: var(--muted); font-weight: 500;
-  }
-  nav button.active { background: var(--card); color: var(--primary); font-weight: 600; box-shadow: 0 -3px 12px rgba(40,55,120,.06); }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 110px; }
   .page { display: none; }
   .page.active { display: block; animation: fade .25s; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } }
@@ -170,6 +161,25 @@
     color: #fff; border: none; border-radius: 12px; padding: 12px 20px;
     font-size: 14px; font-weight: 600; cursor: pointer;
   }
+  /* НИЖНЕЕ МЕНЮ */
+  #bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card);
+    box-shadow: 0 -3px 12px rgba(40,55,120,.08);
+    display: flex;
+    justify-content: space-around;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    z-index: 50;
+  }
+  #bottom-nav button {
+    border: none; background: transparent; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 10px; border-radius: 10px;
+    color: var(--muted); font-size: 11px; font-weight: 600;
+  }
+  #bottom-nav button .ico { font-size: 22px; line-height: 1; }
+  #bottom-nav button.active { color: var(--primary); background: var(--bg); }
   /* ПАНЕЛЬ НАСТРОЕК */
   #settings-panel {
     display: none; position: fixed; top: 70px; right: 14px;
@@ -186,9 +196,10 @@
   .sp-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   @media (max-width: 640px) {
     header { padding: 12px 14px; }
-    nav, main { padding-left: 14px; padding-right: 14px; }
+    main { padding-left: 14px; padding-right: 14px; }
     th, td { padding: 8px 6px; }
     #settings-panel { top: 64px; left: 14px; right: 14px; }
+    #bottom-nav button { padding: 4px 6px; }
   }
 </style>
 </head>
@@ -216,14 +227,6 @@
     <span class="user-chip" id="user-chip"></span>
     <button class="btn btn-ghost i18n" onclick="logout()">Выйти</button>
   </header>
-
-  <nav>
-    <button class="active i18n" data-page="home" onclick="go('home')">Главная</button>
-    <button class="i18n" data-page="grades" onclick="go('grades')">Дневник</button>
-    <button class="i18n" data-page="hw" onclick="go('hw')">Домашние задания</button>
-    <button class="i18n" data-page="sched" onclick="go('sched')">Расписание</button>
-    <button class="i18n" data-page="subjects" onclick="go('subjects')">Предметы</button>
-  </nav>
 
   <main>
     <button id="install-banner" onclick="installApp()">📲 <span class="i18n">Установить как приложение</span></button>
@@ -321,6 +324,15 @@
       </div>
     </section>
   </main>
+
+  <!-- НИЖНЕЕ МЕНЮ -->
+  <nav id="bottom-nav">
+    <button class="active" data-page="home" onclick="go('home')"><span class="ico">🏠</span><span class="lbl i18n">Главная</span></button>
+    <button data-page="grades" onclick="go('grades')"><span class="ico">📖</span><span class="lbl i18n">Дневник</span></button>
+    <button data-page="hw" onclick="go('hw')"><span class="ico">📓</span><span class="lbl i18n">ДЗ</span></button>
+    <button data-page="sched" onclick="go('sched')"><span class="ico">📄</span><span class="lbl i18n">Расписание</span></button>
+    <button data-page="subjects" onclick="go('subjects')"><span class="ico">💻</span><span class="lbl i18n">Предметы</span></button>
+  </nav>
 </div>
 
 <!-- ПАНЕЛЬ НАСТРОЕК -->
@@ -356,6 +368,7 @@ const DICT = {
   'Главная': 'Home',
   'Дневник': 'Grades',
   'Домашние задания': 'Homework',
+  'ДЗ': 'HW',
   'Расписание': 'Schedule',
   'Предметы': 'Subjects',
   'Установить как приложение': 'Install as app',
@@ -518,8 +531,9 @@ function logout() {
 function go(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
-  document.querySelectorAll('nav button').forEach(b =>
+  document.querySelectorAll('#bottom-nav button').forEach(b =>
     b.classList.toggle('active', b.dataset.page === page));
+  window.scrollTo(0, 0);
 }
 
 /* ============ РЕНДЕР ============ */
