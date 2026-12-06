@@ -47,6 +47,8 @@
   body.dark .lesson { background: #262b3a; }
   body.dark .group-label { background: #20242f; }
   body.dark .badge { background: #2a2f3e; }
+  body.dark .week-up { background: #232c4a; color: #8fa8ff; }
+  body.dark .week-low { background: #322a4a; color: #c3a8ff; }
   #login-screen {
     display: none; align-items: center; justify-content: center;
     min-height: 100vh; padding: 20px;
@@ -137,6 +139,13 @@
   .hw-item.done .hw-title { text-decoration: line-through; color: var(--muted); }
   .hw-title { flex: 1; font-size: 14px; }
   .badge { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--muted); }
+  .week-up { background: #e7efff; color: var(--primary); }
+  .week-low { background: #f0eaff; color: #8a5cf6; }
+  .week-now {
+    background: var(--bg); border: 1.5px dashed var(--border);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 16px;
+    font-size: 14px; font-weight: 600; color: var(--primary);
+  }
   .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
   .form-row input, .form-row select { margin: 0; }
   .chip-list { display: flex; flex-direction: column; gap: 10px; }
@@ -290,6 +299,7 @@
     <section class="page" id="page-sched">
       <div class="card">
         <h3><span class="i18n">Расписание занятий</span> — ИС-9-19</h3>
+        <div class="week-now" id="week-now"></div>
         <div id="sched-list"></div>
       </div>
       <div class="card">
@@ -300,6 +310,11 @@
             <option class="i18n">Четверг</option><option class="i18n">Пятница</option><option class="i18n">Суббота</option>
           </select>
           <input id="sch-time" type="time" value="09:00">
+          <select id="sch-week">
+            <option value="all" class="i18n">Каждую неделю</option>
+            <option value="upper" class="i18n">Верхняя неделя</option>
+            <option value="lower" class="i18n">Нижняя неделя</option>
+          </select>
           <select id="sch-subject"></select>
         </div>
         <button class="btn btn-primary i18n" style="width:auto" onclick="addLesson()">Добавить</button>
@@ -353,8 +368,38 @@
 /* ============ НАСТРОЙКИ ============ */
 const GROUP = 'ИС-9-19';
 const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+/* Отсчёт учебных недель: первая учебная неделя семестра (31.08–05.09) — верхняя,
+   дальше чередуются через одну, ровно как в графике колледжа:
+   верхние: 01.09, 14.09, 28.09, 12.10, 26.10, 09.11, 23.11, 07.12, 21.12
+   нижние:  07.09, 21.09, 05.10, 19.10, 02.11, 16.11, 30.11, 14.12, 28.12 */
+const SEMESTER_START = '2026-08-31';
 
 function today() { return new Date().toISOString().slice(0, 10); }
+function fmtDate(iso) {
+  const [y, m, d] = iso.split('-');
+  return d + '.' + m + '.' + y;
+}
+
+/* ============ ВЕРХНЯЯ/НИЖНЯЯ НЕДЕЛЯ ============ */
+/* Возвращает { upper, num, start, end } — тип недели, её номер и границы (пн–сб).
+   Воскресенье относим к наступающей неделе: в ночь с вс на пн уже «новая» неделя. */
+function currentWeek() {
+  const now = new Date();
+  if (now.getDay() === 0) now.setDate(now.getDate() + 1);  /* воскресенье → завтра */
+  const day = now.getDay();                                 /* 1=пн ... 6=сб */
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day - 1));
+  const iso = d => d.toISOString().slice(0, 10);
+  const start = iso(monday);
+  const end = new Date(monday); end.setDate(monday.getDate() + 5);
+  const diffDays = Math.floor((monday - new Date(SEMESTER_START + 'T00:00:00')) / 86400000);
+  const num = Math.floor(diffDays / 7) + 1;
+  return { upper: num % 2 === 1, num: Math.max(1, num), start, end: iso(end) };
+}
+function weekLabel(upper) {
+  return LANG === 'en' ? (upper ? 'Upper week' : 'Lower week')
+                       : (upper ? 'Верхняя неделя' : 'Нижняя неделя');
+}
 
 /* ============ ПЕРЕВОД ============ */
 let LANG = localStorage.getItem('dnevnik_lang') || 'ru';
@@ -391,6 +436,11 @@ const DICT = {
   'Расписание занятий': 'Class schedule',
   'Добавить пару в расписание': 'Add a class to the schedule',
   'Расписание пустое — добавьте пары ниже': 'Schedule is empty — add classes below',
+  'Каждую неделю': 'Every week',
+  'Верхняя неделя': 'Upper week',
+  'Нижняя неделя': 'Lower week',
+  'Сейчас:': 'Now:',
+  'учебная неделя': 'study week',
   'Мои предметы': 'My subjects',
   '— добавьте те, что есть у вашей группы': '— add the ones your group has',
   'Предметов пока нет — добавьте первый ниже': 'No subjects yet — add the first one below',
@@ -606,14 +656,30 @@ function renderHW() {
 function toggleHW(i) { DB.hw[i].done = !DB.hw[i].done; saveDB(); renderHW(); renderHome(); }
 
 function renderSched() {
+  /* Какая сейчас неделя (с типом и датами, как в графике колледжа) */
+  const w = currentWeek();
+  document.getElementById('week-now').textContent =
+    (LANG === 'en' ? 'Now: ' : 'Сейчас: ') + weekLabel(w.upper) +
+    ` — ${fmtDate(w.start)} – ${fmtDate(w.end)}` +
+    (LANG === 'en' ? ` (${w.num}th study week)` : ` (${w.num}-я учебная неделя)`);
+
+  const isUpper = w.upper;
   const byDay = {};
-  DB.sched.forEach(l => { (byDay[l.day] = byDay[l.day] || []).push(l); });
+  DB.sched.forEach(l => {
+    const week = l.week || 'all';  /* старые пары без недели считаем еженедельными */
+    if (week === 'all' ||
+        (week === 'upper' && isUpper) ||
+        (week === 'lower' && !isUpper)) {
+      (byDay[l.day] = byDay[l.day] || []).push(l);
+    }
+  });
   const html = DAYS.filter(d => byDay[d] && byDay[d].length).map(day => `
     <div class="sched-day">
       <h4>${t(day)}</h4>
       ${byDay[day].sort((a,b) => a.time.localeCompare(b.time)).map(l => `
         <div class="lesson">
           <span class="time">${l.time}</span><span>${l.subject}</span>
+          ${l.week && l.week !== 'all' ? `<span class="badge week-${l.week}">${t(l.week === 'upper' ? 'Верхняя неделя' : 'Нижняя неделя')}</span>` : ''}
           <button class="btn btn-ghost" style="margin-left:auto;padding:2px 8px" onclick="deleteLesson('${l.id}')" title="Удалить">✕</button>
         </div>`).join('')}
     </div>`).join('');
@@ -689,9 +755,10 @@ function deleteHW(i) {
 function addLesson() {
   const day = document.getElementById('sch-day').value;
   const time = document.getElementById('sch-time').value;
+  const week = document.getElementById('sch-week').value;
   const subject = document.getElementById('sch-subject').value;
   if (!subject) { alert(t('Сначала добавьте предметы на вкладке «Предметы»')); return; }
-  DB.sched.push({ id: 'l' + Date.now(), day, time, subject });
+  DB.sched.push({ id: 'l' + Date.now(), day, time, week, subject });
   saveDB(); renderAll();
 }
 
