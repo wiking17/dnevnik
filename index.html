@@ -153,7 +153,6 @@
   }
   .subject-row:last-child { border-bottom: none; }
   .subject-row .name { flex: 1; font-weight: 600; }
-  .danger-zone { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border); }
   /* Кнопка установки приложения */
   #install-banner {
     display: none; margin: 0 auto 16px; max-width: 1100px;
@@ -223,9 +222,8 @@
     <div class="logo-mini">Д</div>
     <h2 class="i18n">Мой дневник</h2>
     <div class="spacer"></div>
-    <button class="gear-btn" onclick="openSettings()" title="Настройки">⚙️</button>
     <span class="user-chip" id="user-chip"></span>
-    <button class="btn btn-ghost i18n" onclick="logout()">Выйти</button>
+    <button class="gear-btn" onclick="openSettings()" title="Настройки">⚙️</button>
   </header>
 
   <main>
@@ -318,9 +316,6 @@
         <h3 class="i18n">Добавить предмет</h3>
         <input id="new-subject" data-i18n-ph="Название предмета" onkeydown="if(event.key==='Enter')addSubject()">
         <button class="btn btn-primary i18n" style="width:auto" onclick="addSubject()">Добавить</button>
-        <div class="danger-zone">
-          <button class="btn btn-ghost i18n" onclick="resetAll()">🗑 Очистить все данные дневника</button>
-        </div>
       </div>
     </section>
   </main>
@@ -347,7 +342,10 @@
     <button class="sp-btn theme-btn" data-theme="dark">🌙 <span class="i18n">Тёмный</span></button>
   </div>
   <div class="sp-row">
-    <button class="btn btn-primary i18n" style="width:auto" onclick="closeSettings()">Закрыть</button>
+    <button class="btn btn-primary i18n" style="width:auto" onclick="changeName()">Сменить имя</button>
+  </div>
+  <div class="sp-row">
+    <button class="btn btn-ghost i18n" style="width:auto" onclick="closeSettings()">Закрыть</button>
   </div>
 </div>
 
@@ -363,7 +361,6 @@ let LANG = localStorage.getItem('dnevnik_lang') || 'ru';
 const DICT = {
   'Мой дневник': 'My Diary',
   'Войти': 'Sign in',
-  'Выйти': 'Sign out',
   'Ваше имя': 'Your name',
   'Главная': 'Home',
   'Дневник': 'Grades',
@@ -398,12 +395,12 @@ const DICT = {
   '— добавьте те, что есть у вашей группы': '— add the ones your group has',
   'Предметов пока нет — добавьте первый ниже': 'No subjects yet — add the first one below',
   'Название предмета': 'Subject name',
-  'Очистить все данные дневника': '🗑 Clear all diary data',
   'Настройки': 'Settings',
   'Язык': 'Language',
   'Цвет': 'Color',
   'Светлый': 'Light',
   'Тёмный': 'Dark',
+  'Сменить имя': 'Change name',
   'Закрыть': 'Close',
   'Понедельник': 'Monday',
   'Вторник': 'Tuesday',
@@ -520,9 +517,13 @@ function login() {
   localStorage.setItem('diary_user', me);
   showApp();
 }
-function logout() {
+
+/* Смена имени: возвращает на экран входа, данные дневника не трогает */
+function changeName() {
+  closeSettings();
   localStorage.removeItem('diary_user');
   me = null;
+  document.getElementById('name-input').value = '';
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
 }
@@ -644,15 +645,6 @@ function deleteSubject(name) {
     : 'Удалить предмет «' + name + '»? Оценки и задания по нему останутся в записях.';
   if (!confirm(msg)) return;
   DB.subjects = DB.subjects.filter(s => s !== name);
-  saveDB(); initSelects(); renderAll();
-}
-
-function resetAll() {
-  const msg = LANG === 'en'
-    ? 'Delete ALL data: subjects, grades, assignments and schedule?'
-    : 'Удалить ВСЕ данные: предметы, оценки, задания и расписание?';
-  if (!confirm(msg)) return;
-  DB = { subjects: [], grades: [], hw: [], sched: [] };
   saveDB(); initSelects(); renderAll();
 }
 
