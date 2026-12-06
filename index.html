@@ -25,13 +25,28 @@
     --radius: 14px;
     --shadow: 0 6px 24px rgba(40, 55, 120, .08);
   }
+  /* ТЁМНАЯ ТЕМА */
+  body.dark {
+    --bg: #151823;
+    --card: #20242f;
+    --text: #e8eaf2;
+    --muted: #9aa3b8;
+    --border: #323850;
+    --shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: "Segoe UI", Roboto, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
+    transition: background .25s, color .25s;
   }
+  body.dark input, body.dark select { background: #2a2f3e; color: var(--text); }
+  body.dark tr:hover td { background: #262b3a; }
+  body.dark .lesson { background: #262b3a; }
+  body.dark .group-label { background: #20242f; }
+  body.dark .badge { background: #2a2f3e; }
   #login-screen {
     display: none; align-items: center; justify-content: center;
     min-height: 100vh; padding: 20px;
@@ -55,6 +70,7 @@
     font-size: 14px; background: #fafbff; outline: none; transition: .2s;
   }
   input:focus, select:focus { border-color: var(--primary); background: #fff; }
+  body.dark input:focus, body.dark select:focus { background: #2a2f3e; }
   .btn {
     display: inline-block; border: none; cursor: pointer; font-size: 14px;
     padding: 11px 20px; border-radius: 10px; transition: .2s; font-weight: 600;
@@ -80,6 +96,12 @@
     background: var(--bg); padding: 7px 14px; border-radius: 20px;
     font-size: 13px; color: var(--muted);
   }
+  .gear-btn {
+    border: none; background: var(--bg); font-size: 18px;
+    width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+    transition: .2s;
+  }
+  .gear-btn:hover { transform: rotate(30deg); }
   nav {
     display: flex; gap: 4px; padding: 14px 24px 0; max-width: 1100px; margin: 0 auto;
     flex-wrap: wrap;
@@ -148,10 +170,25 @@
     color: #fff; border: none; border-radius: 12px; padding: 12px 20px;
     font-size: 14px; font-weight: 600; cursor: pointer;
   }
+  /* ПАНЕЛЬ НАСТРОЕК */
+  #settings-panel {
+    display: none; position: fixed; top: 70px; right: 14px;
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: 0 8px 30px rgba(0,0,0,.3); padding: 18px 20px;
+    z-index: 100; min-width: 240px;
+  }
+  .sp-title { font-weight: 700; margin-bottom: 12px; font-size: 16px; }
+  .sp-row { margin-bottom: 10px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sp-btn {
+    border: 1.5px solid var(--border); background: transparent; color: var(--text);
+    border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px; transition: .2s;
+  }
+  .sp-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
   @media (max-width: 640px) {
     header { padding: 12px 14px; }
     nav, main { padding-left: 14px; padding-right: 14px; }
     th, td { padding: 8px 6px; }
+    #settings-panel { top: 64px; left: 14px; right: 14px; }
   }
 </style>
 </head>
@@ -161,11 +198,11 @@
 <div id="login-screen">
   <div class="login-card">
     <div class="logo">📚</div>
-    <h1>Мой дневник</h1>
+    <h1 class="i18n">Мой дневник</h1>
     <div class="sub">Группа ИС-9-19</div>
     <div class="group-label">ИС-9-19</div>
-    <input id="name-input" placeholder="Ваше имя" onkeydown="if(event.key==='Enter')login()">
-    <button class="btn btn-primary" onclick="login()">Войти</button>
+    <input id="name-input" data-i18n-ph="Ваше имя" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn btn-primary i18n" onclick="login()">Войти</button>
   </div>
 </div>
 
@@ -173,116 +210,133 @@
 <div id="app" style="display:none">
   <header>
     <div class="logo-mini">Д</div>
-    <h2>Мой дневник</h2>
+    <h2 class="i18n">Мой дневник</h2>
     <div class="spacer"></div>
+    <button class="gear-btn" onclick="openSettings()" title="Настройки">⚙️</button>
     <span class="user-chip" id="user-chip"></span>
-    <button class="btn btn-ghost" onclick="logout()">Выйти</button>
+    <button class="btn btn-ghost i18n" onclick="logout()">Выйти</button>
   </header>
 
   <nav>
-    <button class="active" data-page="home" onclick="go('home')">Главная</button>
-    <button data-page="grades" onclick="go('grades')">Дневник</button>
-    <button data-page="hw" onclick="go('hw')">Домашние задания</button>
-    <button data-page="sched" onclick="go('sched')">Расписание</button>
-    <button data-page="subjects" onclick="go('subjects')">Предметы</button>
+    <button class="active i18n" data-page="home" onclick="go('home')">Главная</button>
+    <button class="i18n" data-page="grades" onclick="go('grades')">Дневник</button>
+    <button class="i18n" data-page="hw" onclick="go('hw')">Домашние задания</button>
+    <button class="i18n" data-page="sched" onclick="go('sched')">Расписание</button>
+    <button class="i18n" data-page="subjects" onclick="go('subjects')">Предметы</button>
   </nav>
 
   <main>
-    <button id="install-banner" onclick="installApp()">📲 Установить как приложение</button>
+    <button id="install-banner" onclick="installApp()">📲 <span class="i18n">Установить как приложение</span></button>
 
     <!-- ГЛАВНАЯ -->
     <section class="page active" id="page-home">
       <div class="stats">
-        <div class="stat"><div class="num" id="stat-avg">—</div><div class="lbl">Средний балл</div></div>
-        <div class="stat"><div class="num" id="stat-count">0</div><div class="lbl">Всего оценок</div></div>
-        <div class="stat"><div class="num" id="stat-hw">0</div><div class="lbl">Домашние задания</div></div>
+        <div class="stat"><div class="num" id="stat-avg">—</div><div class="lbl i18n">Средний балл</div></div>
+        <div class="stat"><div class="num" id="stat-count">0</div><div class="lbl i18n">Всего оценок</div></div>
+        <div class="stat"><div class="num" id="stat-hw">0</div><div class="lbl i18n">Домашние задания</div></div>
       </div>
       <div class="card">
-        <h3>Последние оценки</h3>
-        <div id="recent-grades" class="empty">Оценок пока нет</div>
+        <h3 class="i18n">Последние оценки</h3>
+        <div id="recent-grades" class="empty"></div>
       </div>
     </section>
 
     <!-- ДНЕВНИК -->
     <section class="page" id="page-grades">
       <div class="card">
-        <h3>Мои успеваемости</h3>
+        <h3 class="i18n">Мои успеваемости</h3>
         <div class="toolbar">
           <select id="grade-filter" onchange="renderGrades()">
-            <option value="">Все предметы</option>
+            <option value="" class="i18n">Все предметы</option>
           </select>
         </div>
         <div style="overflow-x:auto">
           <table>
-            <thead><tr><th>Дата</th><th>Предмет</th><th>Оценка</th><th></th></tr></thead>
+            <thead><tr><th class="i18n">Дата</th><th class="i18n">Предмет</th><th class="i18n">Оценка</th><th></th></tr></thead>
             <tbody id="grades-body"></tbody>
           </table>
         </div>
       </div>
       <div class="card" id="grade-form">
-        <h3>Выставить оценку</h3>
-        <div id="no-subjects-hint" class="empty" style="display:none">Сначала добавьте предметы на вкладке «Предметы»</div>
+        <h3 class="i18n">Выставить оценку</h3>
+        <div id="no-subjects-hint" class="empty" style="display:none"></div>
         <div class="form-row">
           <select id="tg-subject"></select>
           <select id="tg-mark"><option>5</option><option>4</option><option>3</option><option>2</option></select>
         </div>
-        <button class="btn btn-primary" style="width:auto" onclick="addGrade()">Сохранить</button>
+        <button class="btn btn-primary i18n" style="width:auto" onclick="addGrade()">Сохранить</button>
       </div>
     </section>
 
     <!-- ДОМАШНИЕ ЗАДАНИЯ -->
     <section class="page" id="page-hw">
       <div class="card">
-        <h3>Домашние задания</h3>
+        <h3 class="i18n">Домашние задания</h3>
         <div id="hw-list" class="chip-list"></div>
       </div>
       <div class="card">
-        <h3>Добавить задание</h3>
+        <h3 class="i18n">Добавить задание</h3>
         <div class="form-row">
           <select id="hw-subject"></select>
-          <input id="hw-title" placeholder="Что задано">
+          <input id="hw-title" data-i18n-ph="Что задано">
           <input id="hw-due" type="date">
         </div>
-        <button class="btn btn-primary" style="width:auto" onclick="addHW()">Добавить</button>
+        <button class="btn btn-primary i18n" style="width:auto" onclick="addHW()">Добавить</button>
       </div>
     </section>
 
     <!-- РАСПИСАНИЕ -->
     <section class="page" id="page-sched">
       <div class="card">
-        <h3>Расписание занятий — ИС-9-19</h3>
+        <h3><span class="i18n">Расписание занятий</span> — ИС-9-19</h3>
         <div id="sched-list"></div>
       </div>
       <div class="card">
-        <h3>Добавить пару в расписание</h3>
+        <h3 class="i18n">Добавить пару в расписание</h3>
         <div class="form-row">
           <select id="sch-day">
-            <option>Понедельник</option><option>Вторник</option><option>Среда</option>
-            <option>Четверг</option><option>Пятница</option><option>Суббота</option>
+            <option class="i18n">Понедельник</option><option class="i18n">Вторник</option><option class="i18n">Среда</option>
+            <option class="i18n">Четверг</option><option class="i18n">Пятница</option><option class="i18n">Суббота</option>
           </select>
           <input id="sch-time" type="time" value="09:00">
           <select id="sch-subject"></select>
         </div>
-        <button class="btn btn-primary" style="width:auto" onclick="addLesson()">Добавить</button>
+        <button class="btn btn-primary i18n" style="width:auto" onclick="addLesson()">Добавить</button>
       </div>
     </section>
 
     <!-- ПРЕДМЕТЫ -->
     <section class="page" id="page-subjects">
       <div class="card">
-        <h3>Мои предметы <span class="hint">— добавьте те, что есть у вашей группы</span></h3>
+        <h3><span class="i18n">Мои предметы</span> <span class="hint i18n">— добавьте те, что есть у вашей группы</span></h3>
         <div id="subjects-list" class="chip-list"></div>
       </div>
       <div class="card">
-        <h3>Добавить предмет</h3>
-        <input id="new-subject" placeholder="Название предмета" onkeydown="if(event.key==='Enter')addSubject()">
-        <button class="btn btn-primary" style="width:auto" onclick="addSubject()">Добавить</button>
+        <h3 class="i18n">Добавить предмет</h3>
+        <input id="new-subject" data-i18n-ph="Название предмета" onkeydown="if(event.key==='Enter')addSubject()">
+        <button class="btn btn-primary i18n" style="width:auto" onclick="addSubject()">Добавить</button>
         <div class="danger-zone">
-          <button class="btn btn-ghost" onclick="resetAll()">🗑 Очистить все данные дневника</button>
+          <button class="btn btn-ghost i18n" onclick="resetAll()">🗑 Очистить все данные дневника</button>
         </div>
       </div>
     </section>
   </main>
+</div>
+
+<!-- ПАНЕЛЬ НАСТРОЕК -->
+<div id="settings-panel">
+  <div class="sp-title">⚙️ <span class="i18n">Настройки</span></div>
+  <div class="sp-row"><span class="i18n">Язык</span>:
+    <button class="sp-btn lang-btn" data-lang="ru">Русский</button>
+    <button class="sp-btn lang-btn" data-lang="en">English</button>
+  </div>
+  <div class="sp-row"><span class="i18n">Цвет</span>:
+    <button class="sp-btn theme-btn" data-theme="light">☀️ <span class="i18n">Светлый</span></button>
+    <button class="sp-btn theme-btn" data-theme="dark">🌙 <span class="i18n">Тёмный</span></button>
+  </div>
+  <div class="sp-row">
+    <button class="btn btn-primary i18n" style="width:auto" onclick="closeSettings()">Закрыть</button>
+  </div>
 </div>
 
 <script>
@@ -291,6 +345,106 @@ const GROUP = 'ИС-9-19';
 const DAYS = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
 
 function today() { return new Date().toISOString().slice(0, 10); }
+
+/* ============ ПЕРЕВОД ============ */
+let LANG = localStorage.getItem('dnevnik_lang') || 'ru';
+const DICT = {
+  'Мой дневник': 'My Diary',
+  'Войти': 'Sign in',
+  'Выйти': 'Sign out',
+  'Ваше имя': 'Your name',
+  'Главная': 'Home',
+  'Дневник': 'Grades',
+  'Домашние задания': 'Homework',
+  'Расписание': 'Schedule',
+  'Предметы': 'Subjects',
+  'Установить как приложение': 'Install as app',
+  'Средний балл': 'Average grade',
+  'Всего оценок': 'Total grades',
+  'Последние оценки': 'Recent grades',
+  'Оценок пока нет': 'No grades yet',
+  'Мои успеваемости': 'My grades',
+  'Все предметы': 'All subjects',
+  'Дата': 'Date',
+  'Предмет': 'Subject',
+  'Оценка': 'Grade',
+  'Записей нет': 'No records',
+  'Выставить оценку': 'Add a grade',
+  'Сначала добавьте предметы на вкладке «Предметы»': 'First add subjects on the Subjects tab',
+  'Сохранить': 'Save',
+  'Добавить задание': 'Add assignment',
+  'Что задано': 'What was assigned',
+  'Добавить': 'Add',
+  'сдано': 'done',
+  'к сдаче': 'pending',
+  'Заданий нет — добавьте первое ниже': 'No assignments — add the first one below',
+  'Расписание занятий': 'Class schedule',
+  'Добавить пару в расписание': 'Add a class to the schedule',
+  'Расписание пустое — добавьте пары ниже': 'Schedule is empty — add classes below',
+  'Мои предметы': 'My subjects',
+  '— добавьте те, что есть у вашей группы': '— add the ones your group has',
+  'Предметов пока нет — добавьте первый ниже': 'No subjects yet — add the first one below',
+  'Название предмета': 'Subject name',
+  'Очистить все данные дневника': '🗑 Clear all diary data',
+  'Настройки': 'Settings',
+  'Язык': 'Language',
+  'Цвет': 'Color',
+  'Светлый': 'Light',
+  'Тёмный': 'Dark',
+  'Закрыть': 'Close',
+  'Понедельник': 'Monday',
+  'Вторник': 'Tuesday',
+  'Среда': 'Wednesday',
+  'Четверг': 'Thursday',
+  'Пятница': 'Friday',
+  'Суббота': 'Saturday',
+  'Удалить эту оценку?': 'Delete this grade?',
+  'Удалить это задание?': 'Delete this assignment?',
+  'Напишите, что задано': 'Write what was assigned',
+  'Гость': 'Guest'
+};
+function t(s) { return LANG === 'en' ? (DICT[s] || s) : s; }
+
+function applyLang() {
+  document.querySelectorAll('.i18n').forEach(el => {
+    const ru = el.getAttribute('data-ru') || el.textContent;
+    el.setAttribute('data-ru', ru);
+    el.textContent = t(ru);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = t(el.getAttribute('data-i18n-ph'));
+  });
+}
+
+/* ============ ТЕМА ============ */
+function setTheme(theme) {
+  document.body.classList.toggle('dark', theme === 'dark');
+  localStorage.setItem('dnevnik_theme', theme);
+  updateSettingsUI();
+}
+
+/* ============ ПАНЕЛЬ НАСТРОЕК ============ */
+function openSettings() {
+  document.getElementById('settings-panel').style.display = 'block';
+  updateSettingsUI();
+}
+function closeSettings() {
+  document.getElementById('settings-panel').style.display = 'none';
+}
+function updateSettingsUI() {
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === LANG));
+  const cur = document.body.classList.contains('dark') ? 'dark' : 'light';
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === cur));
+}
+function setLang(lang) {
+  LANG = lang;
+  localStorage.setItem('dnevnik_lang', lang);
+  applyLang();
+  if (me) renderAll();
+  updateSettingsUI();
+}
+document.querySelectorAll('.lang-btn').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+document.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
 
 /* ============ ХРАНИЛИЩЕ ============ */
 function loadDB() {
@@ -330,22 +484,26 @@ function showApp() {
   document.getElementById('user-chip').textContent = '🎓 ' + me + ', ' + GROUP;
   document.getElementById('hw-due').value = today();
   initSelects();
+  applyLang();
   renderAll();
 }
 
 window.addEventListener('load', () => {
+  setTheme(localStorage.getItem('dnevnik_theme') || 'light');
+  applyLang();
   const savedName = localStorage.getItem('diary_user');
   if (savedName) {
     me = savedName;
     showApp();
   } else {
     document.getElementById('login-screen').style.display = 'flex';
+    applyLang();
   }
 });
 
 /* ============ ВХОД ============ */
 function login() {
-  me = document.getElementById('name-input').value.trim() || 'Гость';
+  me = document.getElementById('name-input').value.trim() || t('Гость');
   localStorage.setItem('diary_user', me);
   showApp();
 }
@@ -372,11 +530,13 @@ function fillSelect(id, emptyLabel) {
 }
 
 function initSelects() {
-  fillSelect('grade-filter', 'Все предметы');
+  fillSelect('grade-filter', t('Все предметы'));
   fillSelect('tg-subject');
   fillSelect('hw-subject');
   fillSelect('sch-subject');
-  document.getElementById('no-subjects-hint').style.display = DB.subjects.length ? 'none' : 'block';
+  const hint = document.getElementById('no-subjects-hint');
+  hint.textContent = t('Сначала добавьте предметы на вкладке «Предметы»');
+  hint.style.display = DB.subjects.length ? 'none' : 'block';
 }
 
 function renderAll() { renderHome(); renderGrades(); renderHW(); renderSched(); renderSubjects(); }
@@ -397,7 +557,7 @@ function renderHome() {
         <span class="mark m${x.mark}">${x.mark}</span>
         <div style="flex:1"><b>${x.subject}</b><div style="color:var(--muted);font-size:12.5px">${x.date}</div></div>
       </div>`).join('')
-    : '<div class="empty">Оценок пока нет</div>';
+    : '<div class="empty">' + t('Оценок пока нет') + '</div>';
 }
 
 function renderGrades() {
@@ -412,7 +572,7 @@ function renderGrades() {
         <td><span class="mark m${x.mark}">${x.mark}</span></td>
         <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:13px" onclick="deleteGrade(${idx})" title="Удалить">✕</button></td>
       </tr>`).join('')
-    : '<tr><td colspan="4" class="empty">Записей нет</td></tr>';
+    : '<tr><td colspan="4" class="empty">' + t('Записей нет') + '</td></tr>';
 }
 
 function renderHW() {
@@ -420,9 +580,9 @@ function renderHW() {
     <label class="hw-item ${h.done ? 'done' : ''}">
       <input type="checkbox" ${h.done ? 'checked' : ''} onchange="toggleHW(${i})">
       <div class="hw-title"><b>${h.subject}:</b> ${h.title}</div>
-      <span class="badge">${h.done ? 'сдано' : 'к сдаче'}</span>
+      <span class="badge">${h.done ? t('сдано') : t('к сдаче')}</span>
       <button class="btn btn-ghost" style="padding:2px 8px" onclick="event.preventDefault();deleteHW(${i})" title="Удалить">✕</button>
-    </label>`).join('') || '<div class="empty">Заданий нет — добавьте первое ниже</div>';
+    </label>`).join('') || '<div class="empty">' + t('Заданий нет — добавьте первое ниже') + '</div>';
 }
 
 function toggleHW(i) { DB.hw[i].done = !DB.hw[i].done; saveDB(); renderHW(); renderHome(); }
@@ -432,14 +592,14 @@ function renderSched() {
   DB.sched.forEach(l => { (byDay[l.day] = byDay[l.day] || []).push(l); });
   const html = DAYS.filter(d => byDay[d] && byDay[d].length).map(day => `
     <div class="sched-day">
-      <h4>${day}</h4>
+      <h4>${t(day)}</h4>
       ${byDay[day].sort((a,b) => a.time.localeCompare(b.time)).map(l => `
         <div class="lesson">
           <span class="time">${l.time}</span><span>${l.subject}</span>
           <button class="btn btn-ghost" style="margin-left:auto;padding:2px 8px" onclick="deleteLesson('${l.id}')" title="Удалить">✕</button>
         </div>`).join('')}
     </div>`).join('');
-  document.getElementById('sched-list').innerHTML = html || '<div class="empty">Расписание пустое — добавьте пары ниже</div>';
+  document.getElementById('sched-list').innerHTML = html || '<div class="empty">' + t('Расписание пустое — добавьте пары ниже') + '</div>';
 }
 
 function renderSubjects() {
@@ -447,10 +607,10 @@ function renderSubjects() {
     ? DB.subjects.map(s => `
       <div class="subject-row">
         <span class="name">${s}</span>
-        <span class="badge">${DB.grades.filter(g => g.subject === s).length} оценок</span>
+        <span class="badge">${DB.grades.filter(g => g.subject === s).length} ${LANG === 'en' ? 'grades' : 'оценок'}</span>
         <button class="btn btn-ghost" style="padding:4px 10px" onclick="deleteSubject('${s}')" title="Удалить">✕</button>
       </div>`).join('')
-    : '<div class="empty">Предметов пока нет — добавьте первый ниже</div>';
+    : '<div class="empty">' + t('Предметов пока нет — добавьте первый ниже') + '</div>';
 }
 
 /* ============ ДЕЙСТВИЯ: ПРЕДМЕТЫ ============ */
@@ -465,13 +625,19 @@ function addSubject() {
 }
 
 function deleteSubject(name) {
-  if (!confirm('Удалить предмет «' + name + '»? Оценки и задания по нему останутся в записях.')) return;
+  const msg = LANG === 'en'
+    ? 'Delete subject "' + name + '"? Its grades and assignments will remain in the records.'
+    : 'Удалить предмет «' + name + '»? Оценки и задания по нему останутся в записях.';
+  if (!confirm(msg)) return;
   DB.subjects = DB.subjects.filter(s => s !== name);
   saveDB(); initSelects(); renderAll();
 }
 
 function resetAll() {
-  if (!confirm('Удалить ВСЕ данные: предметы, оценки, задания и расписание?')) return;
+  const msg = LANG === 'en'
+    ? 'Delete ALL data: subjects, grades, assignments and schedule?'
+    : 'Удалить ВСЕ данные: предметы, оценки, задания и расписание?';
+  if (!confirm(msg)) return;
   DB = { subjects: [], grades: [], hw: [], sched: [] };
   saveDB(); initSelects(); renderAll();
 }
@@ -480,13 +646,13 @@ function resetAll() {
 function addGrade() {
   const subject = document.getElementById('tg-subject').value;
   const mark = +document.getElementById('tg-mark').value;
-  if (!subject) { alert('Сначала добавьте предмет на вкладке «Предметы»'); return; }
+  if (!subject) { alert(t('Сначала добавьте предметы на вкладке «Предметы»')); return; }
   DB.grades.push({ date: today(), subject, mark });
   saveDB(); renderAll();
 }
 
 function deleteGrade(idx) {
-  if (!confirm('Удалить эту оценку?')) return;
+  if (!confirm(t('Удалить эту оценку?'))) return;
   DB.grades.splice(idx, 1);
   saveDB(); renderAll();
 }
@@ -496,8 +662,8 @@ function addHW() {
   const subject = document.getElementById('hw-subject').value;
   const title = document.getElementById('hw-title').value.trim();
   const due = document.getElementById('hw-due').value || today();
-  if (!subject) { alert('Сначала добавьте предмет на вкладке «Предметы»'); return; }
-  if (!title) { alert('Напишите, что задано'); return; }
+  if (!subject) { alert(t('Сначала добавьте предметы на вкладке «Предметы»')); return; }
+  if (!title) { alert(t('Напишите, что задано')); return; }
   DB.hw.push({ subject, title, due, done: false });
   saveDB(); renderAll();
   document.getElementById('hw-title').value = '';
@@ -505,7 +671,7 @@ function addHW() {
 }
 
 function deleteHW(i) {
-  if (!confirm('Удалить это задание?')) return;
+  if (!confirm(t('Удалить это задание?'))) return;
   DB.hw.splice(i, 1);
   saveDB(); renderAll();
 }
@@ -515,7 +681,7 @@ function addLesson() {
   const day = document.getElementById('sch-day').value;
   const time = document.getElementById('sch-time').value;
   const subject = document.getElementById('sch-subject').value;
-  if (!subject) { alert('Сначала добавьте предмет на вкладке «Предметы»'); return; }
+  if (!subject) { alert(t('Сначала добавьте предметы на вкладке «Предметы»')); return; }
   DB.sched.push({ id: 'l' + Date.now(), day, time, subject });
   saveDB(); renderAll();
 }
